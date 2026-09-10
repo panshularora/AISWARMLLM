@@ -1,0 +1,26 @@
+certs/
+node_modules/
+models/*
+!models/registry.mjs
+!models/delivery.mjs
+!models/manifests/
+.DS_Store
+
+# build artefacts
+*.pptx
+dist/
+.wrangler/
+
+tests/.qr/
+mine.json
+
+# Only what the project needs is published. Notes, plans, measurements and settings of
+# other tools stay on the computer they were made on.
+/*.md
+!/README.md
+!/THIRD_PARTY_NOTICES.md
+!/UPSTREAM.md
+/docs/
+/research/
+/.claude/
+

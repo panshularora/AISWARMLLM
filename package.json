@@ -1,0 +1,22 @@
+{
+  "name": "ai-swarm",
+  "version": "0.2.0",
+  "description": "Peer-to-peer LLM inference across browser tabs, with a scheduler that solves layer placement from measured compute and link cost.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node tools/serve.mjs 8443",
+    "serve": "node tools/serve.mjs 8443",
+    "gpu": "node native/launch.mjs",
+    "join": "node native/join.mjs",
+    "test": "node tools/test.mjs",
+    "model": "node tools/fetch-model.mjs smollm2-135m",
+    "signal": "node tools/signal-server.mjs",
+    "build": "node tools/build-static.mjs",
+    "build:lan": "node tools/build-static.mjs --with-models",
+    "cert": "node tools/cert.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
