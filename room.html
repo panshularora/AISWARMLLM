@@ -1,0 +1,150 @@
+<!doctype html>
+<!--
+  The room.
+
+  The visual design (the palette, the type pairing, the pill shapes, the split between
+  a join screen and a room, a side column of device cards beside a chat, per-device
+  load bars, toasts) began as an adaptation of the room page of Pooled, formerly
+  SwarmLLM (https://github.com/Nehanth/pooled, MIT), the project engine/upstream/ is
+  imported from. See THIRD_PARTY_NOTICES.md and UPSTREAM.md.
+
+  The ring, the explainer and everything underneath are this project's own. This file
+  is only the skeleton: ui/room-page.js draws all of it from room.state().
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Room · AI Swarm</title>
+<meta name="description" content="Open a room, bring in your other devices, and chat with a model none of them could hold alone.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preload" href="ui/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="ui/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script>(()=>{const q=matchMedia("(prefers-color-scheme: dark)"),set=()=>{let t=null;try{t=localStorage.getItem("swarm-theme")}catch{}document.documentElement.dataset.theme=t||(q.matches?"dark":"light")};set();q.addEventListener("change",set)})()</script>
+<link rel="stylesheet" href="ui/tokens.css">
+<link rel="stylesheet" href="ui/swarm-map.css">
+<link rel="stylesheet" href="ui/chat.css">
+<link rel="stylesheet" href="ui/explainer.css">
+<link rel="stylesheet" href="ui/room.css">
+</head>
+<body class="app" data-view="chat" data-main="join">
+
+<a class="skip" href="#ask">Skip to the chat</a>
+
+<header class="top">
+  <a class="mark" href="./" aria-label="AI Swarm, home">AI<em>Swarm</em></a>
+  <button type="button" class="pill" id="room-pill" data-act="share" data-icon="qr" data-size="18" hidden title="Invite a device"><span class="num" id="room-code"></span><span class="sr">Invite a device to this room</span></button>
+  <button type="button" class="pill quiet" id="model-pill" data-tab="plan" hidden title="Model, window and plan"></button>
+  <span class="grow"></span>
+  <span class="status" id="status" role="status"><i aria-hidden="true"></i><span></span></span>
+  <button type="button" class="icon-btn" id="theme"></button>
+  <button type="button" class="icon-btn only-room" data-act="leave" data-icon="leave" aria-label="Leave the room" title="Leave the room"></button>
+</header>
+
+<!-- ==================================================== joining -->
+<main id="join" class="join">
+  <div class="join-field on-blue">
+    <div class="join-pitch">
+      <h1>Many devices, one&nbsp;model</h1>
+      <p>Open a room, then open its link on your other devices. Each one holds some of the model's layers, and they answer together.</p>
+    </div>
+    <div class="join-dial" aria-hidden="true" inert><div id="join-ring"></div></div>
+  </div>
+  <div class="join-side">
+    <form id="join-form" class="join-form" autocomplete="off">
+      <div class="join-row">
+        <div class="field"><label for="name">This device's name</label><input class="input" id="name" maxlength="40" spellcheck="false"></div>
+        <div class="field code-field"><label for="code">Room code</label><input class="input code" id="code" maxlength="8" spellcheck="false" autocapitalize="characters" placeholder="Empty for a new room" aria-describedby="join-status"></div>
+      </div>
+      <label class="switch" id="open-row"><input type="checkbox" id="open" data-act="open"><span>Anyone who types the code can walk in<small>Otherwise you let them in one by one. The link always works.</small></span></label>
+      <div id="join-chip"></div>
+      <div id="join-lend"></div>
+      <button type="submit" class="btn primary block" id="go"><span>Open a new room</span></button>
+      <p id="join-status" class="small soft" role="status">Nothing to install, no account. What you type goes only to the devices in your room.</p>
+    </form>
+  </div>
+</main>
+
+<!-- ==================================================== the room -->
+<div id="work" class="work" hidden>
+  <main class="stage-area">
+    <div id="banner"></div>
+    <div id="panel" class="panel" hidden></div>
+    <div id="scroll" class="scroll" hidden tabindex="-1">
+      <div class="column">
+        <div id="empty" class="empty">
+          <h1>Ask the room something</h1>
+          <p>Everyone here sees the questions and the answers.</p>
+          <div class="tries">
+            <button type="button" data-act="try">Explain how a bicycle stays upright, with a sketch in text</button>
+            <button type="button" data-act="try">Write a Python script that finds duplicate files in a folder</button>
+            <button type="button" data-act="try">Compare four ways to learn a language in a table</button>
+            <button type="button" data-act="try" data-text="Summarise this and list the open questions:&#10;&#10;">Paste a long document and ask for a summary</button>
+          </div>
+        </div>
+        <div id="turns" aria-label="Conversation"></div>
+      </div>
+    </div>
+    <button type="button" id="jump" class="jump" data-icon="down" data-size="18" hidden><span>Latest</span></button>
+    <form id="composer" class="composer" hidden>
+      <div class="column">
+        <div class="ask-box" id="ask-box">
+          <ul class="files" id="files" aria-label="Documents going with your question" hidden></ul>
+          <label class="sr" for="ask">Your question</label>
+          <textarea id="ask" rows="1" placeholder="Ask the room something" enterkeyhint="send"></textarea>
+          <div class="ask-row">
+            <button type="button" class="round clip" id="attach" data-act="attach" data-icon="clip" aria-label="Add documents" title="Add documents"></button>
+            <input type="file" id="file-pick" multiple hidden>
+            <label class="think-toggle" id="think-wrap"><input type="checkbox" id="think" data-act="think"><span data-icon="bulb" data-size="17">Think first</span></label>
+            <div class="meter" id="meter"></div>
+            <button type="submit" class="round" id="send" data-icon="send" aria-label="Send" disabled></button>
+            <button type="button" class="round stop" id="stop" data-act="stop" data-icon="stop" data-size="24" aria-label="Stop answering" title="Stop (Esc)" hidden></button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </main>
+
+  <aside id="side" class="side" aria-label="The room">
+    <div class="side-tabs" role="tablist" aria-label="About this room">
+      <button type="button" role="tab" id="tab-room" data-tab="room" aria-controls="p-room" aria-selected="true">Room</button>
+      <button type="button" role="tab" id="tab-plan" data-tab="plan" aria-controls="p-plan" aria-selected="false" tabindex="-1">Plan</button>
+      <button type="button" role="tab" id="tab-answers" data-tab="answers" aria-controls="p-answers" aria-selected="false" tabindex="-1">Answers</button>
+      <button type="button" role="tab" id="tab-how" data-tab="how" aria-controls="p-how" aria-selected="false" tabindex="-1">How it works</button>
+    </div>
+    <div class="side-scroll" id="side-scroll">
+      <div data-panel="room" id="p-room" role="tabpanel" aria-labelledby="tab-room">
+        <div id="map" class="map"></div>
+        <ul id="devs" class="devs"></ul>
+        <div id="mine" class="part"></div>
+        <div id="invite"></div>
+      </div>
+      <div data-panel="plan" id="p-plan" role="tabpanel" aria-labelledby="tab-plan" hidden><div id="plan"></div></div>
+      <div data-panel="answers" id="p-answers" role="tabpanel" aria-labelledby="tab-answers" hidden><div id="answers"></div></div>
+      <div data-panel="how" id="p-how" role="tabpanel" aria-labelledby="tab-how" hidden><div id="how"></div></div>
+    </div>
+    <div class="side-foot"><button type="button" class="mini" data-act="keys" data-icon="keyboard" data-size="17">Keyboard shortcuts</button></div>
+  </aside>
+</div>
+
+<nav class="dock" aria-label="Parts of the room">
+  <button type="button" data-tab="chat" data-icon="chat" data-size="22" aria-current="true"><span>Chat</span></button>
+  <button type="button" data-tab="room" data-icon="ring" data-size="22" aria-current="false"><span>Room</span></button>
+  <button type="button" data-tab="plan" data-icon="plan" data-size="22" aria-current="false"><span>Plan</span></button>
+  <button type="button" data-tab="answers" data-icon="sliders" data-size="22" aria-current="false"><span>Answers</span></button>
+  <button type="button" data-tab="how" data-icon="book" data-size="22" aria-current="false"><span>How</span></button>
+</nav>
+
+<div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+<p id="said" class="sr" role="status" aria-live="polite"></p>
+
+<dialog id="dlg-share" class="dlg"><form method="dialog"><div class="dlg-head"><h2>Invite a device</h2><button class="icon-btn" data-icon="close" aria-label="Close"></button></div><div class="dlg-body"></div></form></dialog>
+<dialog id="dlg-new" class="dlg small-dlg"><form method="dialog"><h2>Start a new chat?</h2><p>This one is cleared on every device in the room.</p><div class="dlg-act"><button class="btn small">Cancel</button><button class="btn small" value="save">Save it, then clear</button><button class="btn small primary" value="clear">Clear it</button></div></form></dialog>
+<dialog id="dlg-leave" class="dlg small-dlg"><form method="dialog"><div class="dlg-body"></div><div class="dlg-act"><button class="btn small">Stay</button><button class="btn small primary" value="leave">Leave</button></div></form></dialog>
+<dialog id="dlg-keys" class="dlg small-dlg"><form method="dialog"><div class="dlg-head"><h2>Keyboard shortcuts</h2><button class="icon-btn" data-icon="close" aria-label="Close"></button></div>
+  <dl class="keys"><div><dt>Write a question</dt><dd><kbd>/</kbd></dd></div><div><dt>Send it</dt><dd><kbd>Enter</kbd></dd></div><div><dt>New line</dt><dd><kbd>Shift</kbd> <kbd>Enter</kbd></dd></div><div><dt>Stop the answer</dt><dd><kbd>Esc</kbd></dd></div><div><dt>Thinking on or off</dt><dd><kbd>Alt</kbd> <kbd>T</kbd></dd></div><div><dt>New chat</dt><dd><kbd>Alt</kbd> <kbd>N</kbd></dd></div><div><dt>This list</dt><dd><kbd>?</kbd></dd></div></dl></form></dialog>
+
+<noscript><p class="noscript">The room runs in your browser, so it needs JavaScript.</p></noscript>
+<script type="module" src="ui/room-page.js"></script>
+</body>
+</html>
